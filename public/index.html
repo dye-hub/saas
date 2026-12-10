@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nextpyme XML Downloader</title>
+  <style>
+    :root {
+      --bg-main: #0E0D39;
+      --action: #2480FF;
+      --success: #44CF6C;
+      --text-secondary: #DBE4EE;
+      --warning: #F8C630;
+      --error: #CF5C36;
+      --card-bg: rgba(219, 228, 238, 0.08);
+      --border: rgba(219, 228, 238, 0.2);
+      --input-bg: rgba(14, 13, 57, 0.9);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-secondary);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      opacity: 0.7;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      backdrop-filter: blur(10px);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-title::before {
+      content: '';
+      width: 4px;
+      height: 20px;
+      background: var(--action);
+      border-radius: 2px;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 0.4rem;
+      opacity: 0.9;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.9rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--action);
+      box-shadow: 0 0 0 3px rgba(36, 128, 255, 0.2);
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: var(--text-secondary);
+      opacity: 0.4;
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 0.85rem;
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.5rem 0;
+    }
+
+    .checkbox-group input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--action);
+      flex-shrink: 0;
+    }
+
+    .checkbox-group label {
+      margin: 0;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 600px) {
+      .row { grid-template-columns: 1fr; }
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.875rem 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--action);
+      color: #fff;
+      width: 100%;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--text-secondary);
+    }
+
+    .results {
+      margin-top: 1.5rem;
+    }
+
+    .result-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 0.75rem;
+      animation: slideIn 0.3s ease;
+    }
+
+    .result-item.error-item {
+      border-color: rgba(207, 92, 54, 0.5);
+      background: rgba(207, 92, 54, 0.05);
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .result-type {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      display: inline-block;
+      width: fit-content;
+    }
+
+    .type-factura { background: rgba(36, 128, 255, 0.2); color: var(--action); }
+    .type-nota-credito { background: rgba(248, 198, 48, 0.2); color: var(--warning); }
+    .type-nota-debito { background: rgba(207, 92, 54, 0.2); color: var(--error); }
+    .type-soporte { background: rgba(68, 207, 108, 0.2); color: var(--success); }
+
+    .result-cufe {
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      opacity: 0.7;
+    }
+
+    .result-files {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .file-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.875rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .file-xml {
+      background: rgba(36, 128, 255, 0.15);
+      color: var(--action);
+      border: 1px solid rgba(36, 128, 255, 0.3);
+    }
+
+    .file-xml:hover {
+      background: rgba(36, 128, 255, 0.25);
+    }
+
+    .file-pdf {
+      background: rgba(207, 92, 54, 0.15);
+      color: var(--error);
+      border: 1px solid rgba(207, 92, 54, 0.3);
+    }
+
+    .file-pdf:hover {
+      background: rgba(207, 92, 54, 0.25);
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-top: 1rem;
+    }
+
+    .status.success {
+      background: rgba(68, 207, 108, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(68, 207, 108, 0.3);
+    }
+
+    .status.error {
+      background: rgba(207, 92, 54, 0.15);
+      color: var(--error);
+      border: 1px solid rgba(207, 92, 54, 0.3);
+    }
+
+    .status.warning {
+      background: rgba(248, 198, 48, 0.15);
+      color: var(--warning);
+      border: 1px solid rgba(248, 198, 48, 0.3);
+    }
+
+    .status.info {
+      background: rgba(36, 128, 255, 0.15);
+      color: var(--action);
+      border: 1px solid rgba(36, 128, 255, 0.3);
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid transparent;
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .hidden { display: none !important; }
+
+    .help-text {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      opacity: 0.6;
+      margin-top: 0.35rem;
+    }
+
+    .env-options {
+      display: none;
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+      background: rgba(36, 128, 255, 0.05);
+      border: 1px solid rgba(36, 128, 255, 0.15);
+      border-radius: 8px;
+    }
+
+    .env-options.visible { display: block; }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-secondary);
+      opacity: 0.5;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Nextpyme XML Downloader</h1>
+      <p class="subtitle">Descarga XML de documentos electrónicos DIAN y conviértelos a PDF</p>
+    </header>
+
+    <div class="card">
+      <div class="card-title">Credenciales</div>
+      <div class="form-group">
+        <label for="token">Bearer Token de Nextpyme <span style="color:var(--error)">*</span></label>
+        <input type="password" id="token" placeholder="Token (mínimo 50 caracteres)" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="environment">Entorno</label>
+        <select id="environment">
+          <option value="production">Producción</option>
+          <option value="sandbox">Sandbox</option>
+          <option value="custom">Personalizado</option>
+        </select>
+      </div>
+      <div class="env-options" id="envOptions">
+        <div class="form-group">
+          <label for="baseUrl">Base URL (solo para entorno personalizado)</label>
+          <input type="url" id="baseUrl" placeholder="https://api.custom.com">
+        </div>
+        <div class="row">
+          <div class="form-group">
+            <label for="timeoutMs">Timeout (ms)</label>
+            <input type="number" id="timeoutMs" value="30000" min="5000">
+          </div>
+          <div class="form-group">
+            <label for="maxRetries">Reintentos máximos</label>
+            <input type="number" id="maxRetries" value="3" min="0" max="10">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Documento individual</div>
+      <div class="row">
+        <div class="form-group">
+          <label for="documentType">Tipo de documento</label>
+          <select id="documentType">
+            <option value="Factura electrónica">Factura electrónica</option>
+            <option value="Nota de crédito electrónica">Nota de crédito electrónica</option>
+            <option value="Nota de débito electrónica">Nota de débito electrónica</option>
+            <option value="Documento soporte">Documento soporte</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="cufe">CUFE / CUDE <span style="color:var(--error)">*</span></label>
+          <input type="text" id="cufe" placeholder="Ingrese el CUFE o CUDE">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Procesamiento por lote</div>
+      <p class="help-text">Formato: <code>Tipo | CUFE</code> (separado por <kbd>|</kbd>, tabulador o salto de línea). Ejemplo:</p>
+      <pre style="background:var(--input-bg); border:1px solid var(--border); border-radius:6px; padding:0.75rem; font-size:0.75rem; color:var(--text-secondary); overflow-x:auto; margin:0.5rem 0;"><code>Factura electrónica | 1234567890abcdef...
+Nota de crédito electrónica | 0987654321fedcba...
+Documento soporte | abcdef1234567890...</code></pre>
+      <div class="form-group">
+        <label for="batchInput">Lista de documentos</label>
+        <textarea id="batchInput" placeholder="Pegue múltiples CUFE/CUDE aquí..."></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Opciones de descarga</div>
+      <div class="checkbox-group">
+        <input type="checkbox" id="convertToPdf" checked>
+        <label for="convertToPdf">Descargar XML y convertir a PDF (usa pdf-lib, sin Chromium)</label>
+      </div>
+      <p class="help-text">Sin marcar: solo se guarda el archivo .xml. Marcado: se genera también el .pdf con la representación gráfica completa.</p>
+    </div>
+
+    <button class="btn btn-primary" id="btnDownload" disabled>
+      <span class="spinner hidden" id="spinner"></span>
+      <span id="btnText">Descargar y procesar</span>
+    </button>
+
+    <div class="status hidden" id="status"></div>
+
+    <div class="results" id="results"></div>
+  </div>
+
+  <footer>
+    Nextpyme XML Downloader • Powered by @nextpyme/sdk & pdf-lib
+  </footer>
+
+  <script>
+    const tokenInput = document.getElementById('token');
+    const environmentSelect = document.getElementById('environment');
+    const envOptions = document.getElementById('envOptions');
+    const btnDownload = document.getElementById('btnDownload');
+    const btnText = document.getElementById('btnText');
+    const spinner = document.getElementById('spinner');
+    const statusEl = document.getElementById('status');
+    const resultsEl = document.getElementById('results');
+
+    tokenInput.addEventListener('input', validateForm);
+    environmentSelect.addEventListener('change', () => {
+      envOptions.classList.toggle('visible', environmentSelect.value === 'custom');
+      validateForm();
+    });
+
+    function validateForm() {
+      const token = tokenInput.value.trim();
+      const hasToken = token.length >= 50;
+      const hasCufe = document.getElementById('cufe').value.trim() || document.getElementById('batchInput').value.trim();
+      btnDownload.disabled = !(hasToken && hasCufe);
+    }
+
+    ['cufe', 'batchInput'].forEach(id => {
+      document.getElementById(id).addEventListener('input', validateForm);
+    });
+
+    btnDownload.addEventListener('click', async () => {
+      const token = tokenInput.value.trim();
+      const environment = environmentSelect.value;
+      const cufe = document.getElementById('cufe').value.trim();
+      const documentType = document.getElementById('documentType').value;
+      const convertToPdf = document.getElementById('convertToPdf').checked;
+      const batchInput = document.getElementById('batchInput').value.trim();
+
+      const options = {};
+      if (environment === 'custom') {
+        options.baseUrl = document.getElementById('baseUrl').value.trim() || undefined;
+        options.timeoutMs = parseInt(document.getElementById('timeoutMs').value) || 30000;
+        options.maxRetries = parseInt(document.getElementById('maxRetries').value) || 3;
+      }
+
+      setLoading(true);
+      showStatus('Procesando descarga...', 'info');
+      resultsEl.innerHTML = '';
+
+      try {
+        const res = await fetch('/api/download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, environment, cufe, documentType, convertToPdf, batchInput, options })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.error || 'Error en la descarga');
+
+        showStatus(`Completado: ${data.downloads.length} documento(s) procesado(s)`, 'success');
+        renderResults(data.downloads);
+      } catch (err) {
+        showStatus(err.message, 'error');
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    function setLoading(loading) {
+      btnDownload.disabled = loading || !validateForm();
+      btnText.textContent = loading ? 'Procesando...' : 'Descargar y procesar';
+      spinner.classList.toggle('hidden', !loading);
+    }
+
+    function showStatus(message, type) {
+      statusEl.textContent = message;
+      statusEl.className = `status ${type}`;
+      statusEl.classList.remove('hidden');
+    }
+
+    function renderResults(downloads) {
+      const successCount = downloads.filter(d => !d.error).length;
+      const errorCount = downloads.filter(d => d.error).length;
+      
+      let statusMsg = `Completado: ${successCount} exitoso(s)`;
+      if (errorCount > 0) statusMsg += `, ${errorCount} con error(es)`;
+      showStatus(statusMsg, errorCount > 0 && successCount === 0 ? 'error' : errorCount > 0 ? 'warning' : 'success');
+      
+      resultsEl.innerHTML = downloads.map(d => `
+        <div class="result-item ${d.error ? 'error-item' : ''}">
+          <div class="result-info">
+            <span class="result-type type-${getTypeClass(d.type)}">${d.type}</span>
+            <span class="result-cufe">${truncateCufe(d.cufe)}</span>
+            ${d.error ? `<span class="result-error" style="font-size:0.7rem;color:var(--error);margin-top:0.25rem;">${escapeHtml(d.error)}</span>` : ''}
+          </div>
+          <div class="result-files">
+            ${d.xml ? `<a href="/descargas/${d.xml}" class="file-link file-xml" download>XML</a>` : '<span class="file-link file-xml" style="opacity:0.5;cursor:not-allowed;">XML</span>'}
+            ${d.pdf ? `<a href="/descargas/${d.pdf}" class="file-link file-pdf" download>PDF</a>` : (d.error ? '' : '<span class="file-link file-pdf" style="opacity:0.5;cursor:not-allowed;">PDF</span>')}
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function getTypeClass(type) {
+      if (type.includes('Factura')) return 'factura';
+      if (type.includes('crédito')) return 'nota-credito';
+      if (type.includes('débito')) return 'nota-debito';
+      if (type.includes('soporte')) return 'soporte';
+      return 'factura';
+    }
+
+    function truncateCufe(cufe) {
+      return cufe.length > 40 ? cufe.substring(0, 37) + '...' : cufe;
+    }
+  </script>
+</body>
+</html>
